@@ -24,27 +24,35 @@ func NewURLHandler(store *store.MemoryStore) *URLHandler {
 	}
 }
 
+func writeJSONError(w http.ResponseWriter, message string, status int) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(map[string]string{
+		"error": message,
+	})
+}
+
 func (h *URLHandler) ShortenURL(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "Only POST allowed", http.StatusMethodNotAllowed)
+		writeJSONError(w, "Only POST allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
 	var req URLRequest
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		writeJSONError(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
 
 	parsedURL, err := url.ParseRequestURI(req.URL)
 	if err != nil {
-		http.Error(w, "Invalid URL format", http.StatusBadRequest)
+		writeJSONError(w, "Invalid URL format", http.StatusBadRequest)
 		return
 	}
 
 	if parsedURL.Scheme != "http" && parsedURL.Scheme != "https" {
-		http.Error(w, "URL must start with http:// or https://", http.StatusBadRequest)
+		writeJSONError(w, "URL must start with http:// or https://", http.StatusBadRequest)
 		return
 	}
 
@@ -66,7 +74,7 @@ func (h *URLHandler) RedirectURL(w http.ResponseWriter, r *http.Request) {
 	url, exists := h.Store.Get(code)
 
 	if !exists {
-		http.NotFound(w, r)
+		writeJSONError(w, "Invalid code", http.StatusNotFound)
 		return
 	}
 
