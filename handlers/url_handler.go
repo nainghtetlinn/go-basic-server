@@ -56,9 +56,15 @@ func (h *URLHandler) ShortenURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	code := utils.GenerateShortCode()
-
-	h.Store.Save(code, req.URL)
+	var code string
+	// Loop to handle the extremely unlikely event of a short code collision
+	for {
+		code = utils.GenerateShortCode()
+		if _, exists := h.Store.Get(code); !exists {
+			h.Store.Save(code, req.URL)
+			break
+		}
+	}
 
 	response := map[string]string{
 		"short_url": fmt.Sprintf("http://localhost:8080/r/%s", code),
@@ -69,7 +75,16 @@ func (h *URLHandler) ShortenURL(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *URLHandler) RedirectURL(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSONError(w, "Only GET allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
 	code := r.URL.Path[len("/r/"):]
+	if code == "" {
+		writeJSONError(w, "Code is required", http.StatusBadRequest)
+		return
+	}
 
 	url, exists := h.Store.Get(code)
 

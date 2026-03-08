@@ -1,18 +1,22 @@
 package utils
 
 import (
-	"math/rand"
-	"time"
+	"crypto/rand"
+	"math/big"
 )
 
 const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 func GenerateShortCode() string {
-	r := rand.New(rand.NewSource(time.Now().UnixNano()))
-
 	b := make([]byte, 6)
+	charsetLen := big.NewInt(int64(len(charset)))
 	for i := range b {
-		b[i] = charset[r.Intn(len(charset))]
+		n, err := rand.Int(rand.Reader, charsetLen)
+		if err != nil {
+			// Fallback or panic, but for our case, pseudo-random in failure is okay, though crypto/rand rarely fails
+			panic("failed to read from crypto/rand")
+		}
+		b[i] = charset[n.Int64()]
 	}
 
 	return string(b)
