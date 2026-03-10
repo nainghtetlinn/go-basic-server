@@ -32,6 +32,13 @@ func writeJSONError(w http.ResponseWriter, message string, status int) {
 	})
 }
 
+func getScheme(r *http.Request) string {
+	if r.TLS != nil {
+		return "https"
+	}
+	return "http"
+}
+
 func (h *URLHandler) ShortenURL(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeJSONError(w, "Only POST allowed", http.StatusMethodNotAllowed)
@@ -66,8 +73,10 @@ func (h *URLHandler) ShortenURL(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	shortURL := fmt.Sprintf("%s://%s/r/%s", getScheme(r), r.Host, code)
+
 	response := map[string]string{
-		"short_url": fmt.Sprintf("http://localhost:8080/r/%s", code),
+		"short_url": shortURL,
 	}
 
 	w.Header().Set("Content-Type", "application/json")
