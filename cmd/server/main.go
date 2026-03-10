@@ -24,6 +24,10 @@ func main() {
 	handler := handlers.NewURLHandler(store)
 
 	mux := http.NewServeMux()
+
+	fs := http.FileServer(http.Dir("./static"))
+	mux.Handle("/static/", http.StripPrefix("/static/", fs))
+
 	mux.HandleFunc("/", handlers.HomePage)
 	mux.HandleFunc("/shorten", handler.ShortenURL)
 	mux.HandleFunc("/r/", handler.RedirectURL)
